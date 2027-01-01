@@ -430,6 +430,7 @@ body {
 .playing-card {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   inline-size: 100%;
   aspect-ratio: 5 / 7;
   background: var(--card-white);
@@ -493,62 +494,56 @@ body {
   opacity: 0.22;
 }
 
-/* Card Corners */
+/* Card Corners (horizontal rank + suit so stacked cascade cards always show both clearly) */
 .card-corner {
   position: absolute;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  line-height: 0.95;
+  gap: 2.5cqi;
+  line-height: 1;
   font-weight: 800;
   z-index: 2;
 }
 
 .card-corner--top {
   top: 4%;
-  left: 6%;
+  left: 5.5%;
 }
 
 .card-corner--bottom {
   bottom: 4%;
-  right: 6%;
+  right: 5.5%;
   transform: rotate(180deg);
 }
 
 .card-rank {
-  font-size: clamp(0.68rem, 1.45vw, 1.08rem);
-  letter-spacing: -0.04em;
+  font-size: 16cqi;
+  letter-spacing: -0.06em;
 }
 
-.card-suit {
-  font-size: clamp(0.62rem, 1.28vw, 0.95rem);
+.card-suit-svg {
+  inline-size: 12.5cqi;
+  block-size: 12.5cqi;
+  fill: currentColor;
+  display: block;
 }
 
-/* Center Pips */
-.card-pips {
+/* Center Vector Pips */
+.card-pips-svg {
   position: absolute;
-  inset: 16% 18%;
-}
-
-.card-pip {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font-size: clamp(0.7rem, 1.7vw, 1.35rem);
-  line-height: 1;
-}
-
-.card-pip--ace {
-  font-size: clamp(1.35rem, 3.3vw, 2.7rem);
-}
-
-.card-pip--inv {
-  transform: translate(-50%, -50%) rotate(180deg);
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: currentColor;
+  display: block;
+  pointer-events: none;
 }
 
 /* Court Cards (J, Q, K) */
 .card-court {
   position: absolute;
-  inset: 13% 17%;
+  inset: 19% 11%;
   display: grid;
   place-items: center;
 }
@@ -1588,7 +1583,7 @@ dialog::backdrop {
     display: none;
   }
 
-  .card-pips {
+  .card-pips-svg {
     display: none;
   }
 
