@@ -316,7 +316,11 @@ body {
 .board-container {
   position: relative;
   z-index: 1;
-  inline-size: min(100%, 1060px);
+  container-type: inline-size;
+  inline-size: min(100%, 1100px);
+  --slot-gap: clamp(4px, 0.9vw, 10px);
+  --king-col: clamp(40px, 5vw, 64px);
+  --card-w: calc((100cqi - 8 * var(--slot-gap) - var(--king-col)) / 8);
   display: flex;
   flex-direction: column;
   gap: clamp(12px, 2vw, 22px);
@@ -325,25 +329,27 @@ body {
 /* Top Row: 4 FreeCells | King | 4 Foundations */
 .top-row {
   display: grid;
-  grid-template-columns: 4fr minmax(46px, 0.72fr) 4fr;
+  grid-template-columns: auto var(--king-col) auto;
+  justify-content: space-between;
   align-items: center;
-  gap: clamp(6px, 1.4vw, 16px);
+  gap: var(--slot-gap);
 }
 
 .cells-group {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--card-gap);
+  grid-template-columns: repeat(4, var(--card-w));
+  gap: var(--slot-gap);
 }
 
 .card-slot {
   position: relative;
+  inline-size: var(--card-w);
   aspect-ratio: 5 / 7;
   border-radius: var(--radius-card);
-  border-top: 2px solid var(--slot-border-dark);
-  border-left: 2px solid var(--slot-border-dark);
-  border-right: 2px solid var(--slot-border-light);
-  border-bottom: 2px solid var(--slot-border-light);
+  border: 0;
+  box-shadow:
+    inset 2px 2px 0 var(--slot-border-dark),
+    inset -2px -2px 0 var(--slot-border-light);
   background: rgba(0, 48, 0, 0.28);
   transition: box-shadow 0.15s ease, background-color 0.15s ease;
 }
@@ -372,7 +378,7 @@ body {
 /* Modern Medallion Frame for the Classic King Mascot */
 .king-box {
   justify-self: center;
-  inline-size: clamp(44px, 5.4vw, 62px);
+  inline-size: min(var(--king-col), 60px);
   aspect-ratio: 1;
   border-radius: 16px;
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(7, 30, 18, 0.55) 100%);
@@ -402,14 +408,15 @@ body {
 /* Cascades Row */
 .cascades-row {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: var(--card-gap);
+  grid-template-columns: repeat(8, var(--card-w));
+  justify-content: space-between;
   align-items: start;
   min-block-size: clamp(280px, 48dvh, 520px);
 }
 
 .cascade-col {
   position: relative;
+  inline-size: var(--card-w);
   min-block-size: clamp(120px, 24vw, 175px);
   border-radius: var(--radius-card);
   transition: box-shadow 0.15s ease, background-color 0.15s ease;
