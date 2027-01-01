@@ -44,6 +44,8 @@ let selectedSource = null; // { zone, index, cardIndex }
 let hintHighlight = null; // { from, to }
 let timerId = null;
 let isAutoMoving = false;
+let isAnimatingMove = false;
+let moveAnimationToken = 0;
 let toastTimeout = null;
 let settings = getSettings();
 
@@ -171,6 +173,9 @@ function startNewGame(dealNumber, { countAttempt = true } = {}) {
   selectedSource = null;
   hintHighlight = null;
   isAutoMoving = false;
+  isAnimatingMove = false;
+  moveAnimationToken += 1;
+  dom.dragLayer.innerHTML = '';
 
   if (countAttempt) {
     recordLevelAttempt(dealNumber);
@@ -180,7 +185,13 @@ function startNewGame(dealNumber, { countAttempt = true } = {}) {
   renderAll();
   persistSession();
   startTimer();
-  runAutoFoundationQueue();
+
+  const token = moveAnimationToken;
+  setTimeout(() => {
+    if (token === moveAnimationToken) {
+      runAutoFoundationQueue(0);
+    }
+  }, 180);
 }
 
 function restartCurrentGame() {
@@ -245,7 +256,7 @@ function updateHeaderAndStatus() {
   dom.statusScore.textContent = String(state.score);
   dom.statusMaxMove.textContent = `最多可連移 ${getMaxMovableCards(state, false)} 張`;
 
-  dom.undoBtn.disabled = undoStack.length === 0 || isAutoMoving;
+  dom.undoBtn.disabled = undoStack.length === 0 || isAutoMoving || isAnimatingMove;
 }
 
 function isSourceSelected(zone, index, cardIndex) {
@@ -366,8 +377,128 @@ function renderAll() {
   });
 }
 
+// ==================== CARD FLIGHT ANIMATION ====================
+function getSourceOriginElements(from) {
+  if (from.zone === 'freecell') {
+    const el = dom.freeCellSlots[from.index]?.querySelector('.playing-card');
+    return el ? [el] : [];
+  }
+  if (from.zone === 'cascade') {
+    const colEl = dom.cascadeCols[from.index];
+    if (!colEl) return [];
+    const allCards = Array.from(colEl.querySelectorAll('.playing-card'));
+    return allCards.slice(from.cardIndex);
+  }
+  return [];
+}
+
+function getDestinationRect(to) {
+  if (to.zone === 'freecell') {
+    return dom.freeCellSlots[to.index]?.getBoundingClientRect() || null;
+  }
+  if (to.zone === 'foundation') {
+    return dom.foundationSlots[to.index]?.getBoundingClientRect() || null;
+  }
+  if (to.zone === 'cascade') {
+    const colEl = dom.cascadeCols[to.index];
+    if (!colEl) return null;
+    const cards = colEl.querySelectorAll('.playing-card');
+    if (cards.length === 0) {
+      return colEl.getBoundingClientRect();
+    }
+    const lastRect = cards[cards.length - 1].getBoundingClientRect();
+    const rawOffset = parseFloat(colEl.style.getPropertyValue('--stack-offset')) || 28;
+    return {
+      left: lastRect.left,
+      top: lastRect.top + rawOffset,
+      width: lastRect.width,
+      height: lastRect.height,
+    };
+  }
+  return null;
+}
+
+async function animateCardFlight(from, to, cards, { duration = 220 } = {}) {
+  const token = moveAnimationToken;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || duration <= 0) {
+    return token === moveAnimationToken;
+  }
+
+  const originEls = getSourceOriginElements(from);
+  const toRect = getDestinationRect(to);
+  if (originEls.length === 0 || !toRect) {
+    return token === moveAnimationToken;
+  }
+
+  const fromRect = originEls[0].getBoundingClientRect();
+  if (fromRect.width === 0 || toRect.width === 0) {
+    return token === moveAnimationToken;
+  }
+
+  // Build floating flying stack
+  const stackEl = document.createElement('div');
+  stackEl.className = 'flying-stack';
+  stackEl.style.inlineSize = `${fromRect.width}px`;
+  const stackStep = window.innerWidth <= 560 ? 20 : 26;
+
+  cards.forEach((card, i) => {
+    const cEl = createCardElement(card, { zone: 'fly', index: 0, cardIndex: i, isMovable: false });
+    cEl.style.top = `${i * stackStep}px`;
+    stackEl.appendChild(cEl);
+  });
+
+  // Hide source cards so they visibly lift off the pile
+  originEls.forEach((el) => {
+    el.style.visibility = 'hidden';
+  });
+
+  dom.dragLayer.appendChild(stackEl);
+
+  const dx = toRect.left - fromRect.left;
+  const dy = toRect.top - fromRect.top;
+  const dist = Math.hypot(dx, dy);
+  const arcLift = Math.min(28, dist * 0.09);
+  const midX = fromRect.left + dx * 0.5;
+  const midY = fromRect.top + dy * 0.5 - arcLift;
+
+  try {
+    const anim = stackEl.animate(
+      [
+        {
+          transform: `translate3d(${fromRect.left}px, ${fromRect.top}px, 0) scale(1)`,
+          filter: 'drop-shadow(0 6px 12px rgba(0, 0, 0, 0.32))',
+        },
+        {
+          transform: `translate3d(${midX}px, ${midY}px, 0) scale(1.055)`,
+          filter: 'drop-shadow(0 18px 26px rgba(0, 0, 0, 0.44))',
+          offset: 0.45,
+        },
+        {
+          transform: `translate3d(${toRect.left}px, ${toRect.top}px, 0) scale(1)`,
+          filter: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28))',
+        },
+      ],
+      {
+        duration,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'forwards',
+      }
+    );
+    await anim.finished;
+  } catch {
+    // Animation cancelled or unsupported
+  } finally {
+    stackEl.remove();
+  }
+
+  return token === moveAnimationToken;
+}
+
 // ==================== MOVE EXECUTION ====================
-function performPlayerMove(from, to) {
+function performPlayerMove(from, to, { animate = true } = {}) {
+  if (isAnimatingMove || isAutoMoving) return false;
+
   const check = validateMove(state, from, to);
   if (!check.valid) {
     if (check.reason) {
@@ -377,31 +508,50 @@ function performPlayerMove(from, to) {
     return false;
   }
 
-  undoStack.push(cloneState(state));
-  state = applyMove(state, from, to, { isAuto: false });
-  selectedSource = null;
-  hintHighlight = null;
+  const finalizeMove = () => {
+    undoStack.push(cloneState(state));
+    state = applyMove(state, from, to, { isAuto: false });
+    selectedSource = null;
+    hintHighlight = null;
 
-  if (to.zone === 'foundation') {
-    sound.playFoundation();
-  } else {
-    sound.playCardMove();
-  }
+    if (to.zone === 'foundation') {
+      sound.playFoundation();
+    } else {
+      sound.playCardMove();
+    }
 
-  renderAll();
-  persistSession();
+    renderAll();
+    persistSession();
 
-  if (state.won) {
-    handleVictory();
+    if (state.won) {
+      handleVictory();
+      return;
+    }
+
+    runAutoFoundationQueue(0);
+  };
+
+  if (!animate) {
+    finalizeMove();
     return true;
   }
 
-  runAutoFoundationQueue();
+  isAnimatingMove = true;
+  selectedSource = null;
+  hintHighlight = null;
+  updateHeaderAndStatus();
+
+  animateCardFlight(from, to, check.cards, { duration: 190 }).then((stillValid) => {
+    isAnimatingMove = false;
+    if (!stillValid || !state || state.won) return;
+    finalizeMove();
+  });
+
   return true;
 }
 
-function runAutoFoundationQueue() {
-  if (!settings.autoMoveEnabled || isAutoMoving || !state || state.won) return;
+function runAutoFoundationQueue(chainDepth = 0) {
+  if (!settings.autoMoveEnabled || isAutoMoving || isAnimatingMove || !state || state.won) return;
 
   const nextAuto = findNextSafeAutoMove(state);
   if (!nextAuto) {
@@ -410,23 +560,30 @@ function runAutoFoundationQueue() {
   }
 
   isAutoMoving = true;
-  setTimeout(() => {
-    if (!state || state.won) {
-      isAutoMoving = false;
-      return;
-    }
-    state = applyMove(state, nextAuto.from, nextAuto.to, { isAuto: true });
-    sound.playFoundation();
-    renderAll();
-    persistSession();
+  updateHeaderAndStatus();
 
-    isAutoMoving = false;
-    if (state.won) {
-      handleVictory();
-    } else {
-      runAutoFoundationQueue();
+  const duration = chainDepth === 0 ? 235 : Math.max(130, 200 - chainDepth * 10);
+
+  animateCardFlight(nextAuto.from, nextAuto.to, [nextAuto.card], { duration }).then(
+    (stillValid) => {
+      if (!stillValid || !state || state.won) {
+        isAutoMoving = false;
+        return;
+      }
+
+      isAutoMoving = false;
+      state = applyMove(state, nextAuto.from, nextAuto.to, { isAuto: true });
+      sound.playFoundation();
+      renderAll();
+      persistSession();
+
+      if (state.won) {
+        handleVictory();
+      } else {
+        runAutoFoundationQueue(chainDepth + 1);
+      }
     }
-  }, 115);
+  );
 }
 
 function checkDeadlock() {
@@ -471,8 +628,10 @@ function handleVictory() {
 }
 
 function undoLastMove() {
-  if (undoStack.length === 0 || isAutoMoving) return;
+  if (undoStack.length === 0 || isAutoMoving || isAnimatingMove) return;
   victoryCascade.stop();
+  moveAnimationToken += 1;
+  dom.dragLayer.innerHTML = '';
   state = undoStack.pop();
   selectedSource = null;
   hintHighlight = null;
@@ -483,7 +642,7 @@ function undoLastMove() {
 }
 
 function triggerHint() {
-  if (!state || state.won || isAutoMoving) return;
+  if (!state || state.won || isAutoMoving || isAnimatingMove) return;
   selectedSource = null;
   const hint = findBestHint(state);
   if (!hint) {
@@ -498,14 +657,14 @@ function triggerHint() {
 
 // ==================== CLICK & DOUBLE-CLICK INTERACTIONS ====================
 function handleDoubleClickCard(from) {
-  if (isAutoMoving || !state || state.won) return;
+  if (isAutoMoving || isAnimatingMove || !state || state.won) return;
   const cards = getMovingCards(state, from);
   if (cards.length !== 1) return;
 
   // 1. Try moving directly to foundation
   const fIdx = findFoundationTarget(state, cards[0]);
   if (fIdx !== -1) {
-    performPlayerMove(from, { zone: 'foundation', index: fIdx });
+    performPlayerMove(from, { zone: 'foundation', index: fIdx }, { animate: true });
     return;
   }
 
@@ -513,14 +672,14 @@ function handleDoubleClickCard(from) {
   if (from.zone === 'cascade') {
     const emptyFree = state.freeCells.findIndex((c) => c === null);
     if (emptyFree !== -1) {
-      performPlayerMove(from, { zone: 'freecell', index: emptyFree });
+      performPlayerMove(from, { zone: 'freecell', index: emptyFree }, { animate: true });
       return;
     }
   }
 }
 
 function handleTapTarget(zone, index, cardIndex) {
-  if (isAutoMoving || !state || state.won) return;
+  if (isAutoMoving || isAnimatingMove || !state || state.won) return;
   hintHighlight = null;
 
   // If something is already selected, try moving to this target
@@ -536,7 +695,7 @@ function handleTapTarget(zone, index, cardIndex) {
       return;
     }
 
-    const moved = performPlayerMove(selectedSource, { zone, index });
+    const moved = performPlayerMove(selectedSource, { zone, index }, { animate: true });
     if (moved) return;
 
     // If move failed and user clicked another valid movable card, switch selection
@@ -604,7 +763,7 @@ function clearDropHighlights() {
 }
 
 function onBoardPointerDown(e) {
-  if (e.button !== 0 || isAutoMoving || !state || state.won) return;
+  if (e.button !== 0 || isAutoMoving || isAnimatingMove || !state || state.won) return;
   const cardEl = e.target.closest('.playing-card');
   if (!cardEl) return;
 
@@ -724,7 +883,7 @@ function onWindowPointerUp(e) {
   if (wasDrag) {
     const target = findDropTargetAt(e.clientX, e.clientY);
     if (target) {
-      performPlayerMove(from, { zone: target.zone, index: target.index });
+      performPlayerMove(from, { zone: target.zone, index: target.index }, { animate: false });
     }
   }
 }

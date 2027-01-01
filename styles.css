@@ -559,7 +559,7 @@ body {
   display: block;
 }
 
-/* Drag Ghost Layer */
+/* Drag & Flying Ghost Layer */
 .drag-layer {
   position: fixed;
   inset: 0;
@@ -567,16 +567,21 @@ body {
   z-index: 100;
 }
 
-.drag-stack {
+.drag-stack,
+.flying-stack {
   position: fixed;
   left: 0;
   top: 0;
   pointer-events: none;
-  will-change: transform;
+  will-change: transform, filter;
+}
+
+.drag-stack {
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.48));
 }
 
-.drag-stack .playing-card {
+.drag-stack .playing-card,
+.flying-stack .playing-card {
   position: absolute;
   inset-inline: 0;
 }
