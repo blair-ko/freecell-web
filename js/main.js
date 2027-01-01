@@ -19,7 +19,7 @@ import {
   isValidSequence,
   calculateWinMetrics,
 } from './engine.js';
-import { createCardElement, renderKingMascotSVG } from './cards.js';
+import { createCardElement, renderKingMascotSVG } from './cards.js?v=4';
 import {
   recordLevelAttempt,
   recordLevelWin,
