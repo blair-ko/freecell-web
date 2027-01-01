@@ -332,12 +332,12 @@ function renderAll() {
     );
 
     // Dynamically compress vertical overlap for tall cascades
-    const baseOffset = window.innerWidth <= 560 ? 20 : 28;
+    const baseOffset = window.innerWidth <= 560 ? 20 : window.innerWidth <= 860 ? 26 : 33;
     const offset =
       pile.length > 13
-        ? Math.max(15, Math.floor((baseOffset * 11) / pile.length))
+        ? Math.max(16, Math.floor((baseOffset * 10) / pile.length))
         : pile.length > 9
-          ? Math.max(19, Math.floor(baseOffset * 0.82))
+          ? Math.max(21, Math.floor(baseOffset * 0.78))
           : baseOffset;
     colEl.style.setProperty('--stack-offset', `${offset}px`);
 

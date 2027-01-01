@@ -494,37 +494,38 @@ body {
   opacity: 0.22;
 }
 
-/* Card Corners (horizontal rank + suit so stacked cascade cards always show both clearly) */
+/* Card Corners (classic vertical rank over suit in left/right margins) */
 .card-corner {
   position: absolute;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
-  gap: 2.5cqi;
-  line-height: 1;
+  gap: 1cqi;
+  inline-size: 16cqi;
+  line-height: 0.9;
   font-weight: 800;
   z-index: 2;
 }
 
 .card-corner--top {
-  top: 4%;
-  left: 5.5%;
+  top: 2.2%;
+  left: 3%;
 }
 
 .card-corner--bottom {
-  bottom: 4%;
-  right: 5.5%;
+  bottom: 2.2%;
+  right: 3%;
   transform: rotate(180deg);
 }
 
 .card-rank {
-  font-size: 16cqi;
+  font-size: 14.5cqi;
   letter-spacing: -0.06em;
 }
 
 .card-suit-svg {
-  inline-size: 12.5cqi;
-  block-size: 12.5cqi;
+  inline-size: 10cqi;
+  block-size: 10cqi;
   fill: currentColor;
   display: block;
 }
@@ -543,7 +544,7 @@ body {
 /* Court Cards (J, Q, K) */
 .card-court {
   position: absolute;
-  inset: 19% 11%;
+  inset: 10% 19%;
   display: grid;
   place-items: center;
 }

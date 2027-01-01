@@ -1,99 +1,98 @@
 /**
  * Classic Microsoft FreeCell Playing Card & King Mascot Renderer.
- * Uses precision vector SVG suit pips on a 100x140 coordinate grid so every rank (A-10)
- * has authentic, evenly spaced, non-overlapping pip geometry at every screen size.
+ * Authentic playing-card proportions: vertical top-left & bottom-right indices,
+ * graceful casino-grade vector suits, and full-height balanced pip layouts (A-10).
  */
 
 import { RANK_LABELS, SUIT_SYMBOLS } from './prng.js';
 
-// Crisp vector suit shapes centered at (0, 0) in a 20x20 local coordinate box (-10..10)
+// Classic casino-grade vector suit shapes centered at (0, 0) in a 20x20 local box (-10..10)
 const SUIT_PATHS = {
   spades:
-    'M 0 -9.2 C 3.4 -4.6 8.4 -1.2 8.4 3.1 C 8.4 6.1 6.0 7.7 3.7 7.7 C 2.1 7.7 1.0 6.9 0.4 5.8 C 0.7 7.7 1.6 8.8 3.1 9.4 L -3.1 9.4 C -1.6 8.8 -0.7 7.7 -0.4 5.8 C -1.0 6.9 -2.1 7.7 -3.7 7.7 C -6.0 7.7 -8.4 6.1 -8.4 3.1 C -8.4 -1.2 -3.4 -4.6 0 -9.2 Z',
+    'M 0 -9.6 C 1.8 -6.6 8.2 -1.9 8.2 2.4 C 8.2 5.4 5.9 7.2 3.5 7.2 C 2.1 7.2 1.1 6.5 0.5 5.4 C 0.8 7.4 1.8 8.7 3.4 9.6 L -3.4 9.6 C -1.8 8.7 -0.8 7.4 -0.5 5.4 C -1.1 6.5 -2.1 7.2 -3.5 7.2 C -5.9 7.2 -8.2 5.4 -8.2 2.4 C -8.2 -1.9 -1.8 -6.6 0 -9.6 Z',
   hearts:
-    'M 0 9.0 C -1.1 7.7 -8.6 2.8 -8.6 -2.6 C -8.6 -6.2 -5.9 -8.6 -3.1 -8.6 C -1.4 -8.6 -0.3 -7.6 0 -6.3 C 0.3 -7.6 1.4 -8.6 3.1 -8.6 C 5.9 -8.6 8.6 -6.2 8.6 -2.6 C 8.6 2.8 1.1 7.7 0 9.0 Z',
+    'M 0 9.4 C -1.4 7.8 -8.8 3.1 -8.8 -2.4 C -8.8 -6.0 -6.1 -8.6 -3.2 -8.6 C -1.5 -8.6 -0.3 -7.5 0 -6.1 C 0.3 -7.5 1.5 -8.6 3.2 -8.6 C 6.1 -8.6 8.8 -6.0 8.8 -2.4 C 8.8 3.1 1.4 7.8 0 9.4 Z',
   diamonds:
-    'M 0 -9.4 L 7.6 0 L 0 9.4 L -7.6 0 Z',
+    'M 0 -9.6 Q 3.2 -3.8 7.8 0 Q 3.2 3.8 0 9.6 Q -3.2 3.8 -7.8 0 Q -3.2 -3.8 0 -9.6 Z',
   clubs:
-    'M 0 -9.1 C 2.8 -9.1 4.8 -7.1 4.8 -4.5 C 4.8 -3.1 4.1 -1.9 3.1 -1.1 C 3.7 -1.3 4.3 -1.4 4.9 -1.4 C 7.4 -1.4 9.2 0.4 9.2 2.8 C 9.2 5.3 7.3 7.1 4.8 7.1 C 2.9 7.1 1.4 6.1 0.6 4.7 C 0.8 7.0 1.7 8.4 3.2 9.2 L -3.2 9.2 C -1.7 8.4 -0.8 7.0 -0.6 4.7 C -1.4 6.1 -2.9 7.1 -4.8 7.1 C -7.3 7.1 -9.2 5.3 -9.2 2.8 C -9.2 0.4 -7.4 -1.4 -4.9 -1.4 C -4.3 -1.4 -3.7 -1.3 -3.1 -1.1 C -4.1 -1.9 -4.8 -3.1 -4.8 -4.5 C -4.8 -7.1 -2.8 -9.1 0 -9.1 Z',
+    'M 0 -9.2 C 2.6 -9.2 4.5 -7.3 4.5 -4.8 C 4.5 -3.3 3.7 -2.1 2.5 -1.3 C 3.2 -1.5 4.0 -1.7 4.8 -1.7 C 7.2 -1.7 9.0 0.1 9.0 2.5 C 9.0 4.9 7.1 6.8 4.7 6.8 C 3.0 6.8 1.6 5.9 0.7 4.6 C 1.0 7.0 1.9 8.5 3.4 9.5 L -3.4 9.5 C -1.9 8.5 -1.0 7.0 -0.7 4.6 C -1.6 5.9 -3.0 6.8 -4.7 6.8 C -7.1 6.8 -9.0 4.9 -9.0 2.5 C -9.0 0.1 -7.2 -1.7 -4.8 -1.7 C -4.0 -1.7 -3.2 -1.5 -2.5 -1.3 C -3.7 -2.1 -4.5 -3.3 -4.5 -4.8 C -4.5 -7.3 -2.6 -9.2 0 -9.2 Z',
 };
 
-// Exact non-overlapping pip coordinates [x, y, inverted] in a 100x140 card viewBox.
-// Safe interior below horizontal top corner (y<=22) and above bottom corner (y>=118) is y=32..108,
-// allowing generous horizontal spread (x=27, 50, 73) with zero crowding on 7, 8, 9, and 10.
+// Classic full-height pip coordinates [x, y, inverted] in a 100x140 card viewBox.
+// Vertical corner indices occupy x<=18 and x>=82, leaving x=24..76 and y=14..126 open.
 const PIP_LAYOUTS = {
   1: [[50, 70, false]],
   2: [
-    [50, 36, false],
-    [50, 104, true],
+    [50, 26, false],
+    [50, 114, true],
   ],
   3: [
-    [50, 34, false],
+    [50, 26, false],
     [50, 70, false],
-    [50, 106, true],
+    [50, 114, true],
   ],
   4: [
-    [29, 36, false],
-    [71, 36, false],
-    [29, 104, true],
-    [71, 104, true],
+    [34, 26, false],
+    [66, 26, false],
+    [34, 114, true],
+    [66, 114, true],
   ],
   5: [
-    [29, 36, false],
-    [71, 36, false],
+    [34, 26, false],
+    [66, 26, false],
     [50, 70, false],
-    [29, 104, true],
-    [71, 104, true],
+    [34, 114, true],
+    [66, 114, true],
   ],
   6: [
-    [29, 34, false],
-    [71, 34, false],
-    [29, 70, false],
-    [71, 70, false],
-    [29, 106, true],
-    [71, 106, true],
+    [34, 26, false],
+    [66, 26, false],
+    [34, 70, false],
+    [66, 70, false],
+    [34, 114, true],
+    [66, 114, true],
   ],
   7: [
-    [28, 33, false],
-    [72, 33, false],
-    [50, 51.5, false],
-    [28, 70, false],
-    [72, 70, false],
-    [28, 107, true],
-    [72, 107, true],
+    [34, 24, false],
+    [66, 24, false],
+    [50, 47, false],
+    [34, 70, false],
+    [66, 70, false],
+    [34, 116, true],
+    [66, 116, true],
   ],
   8: [
-    [28, 33, false],
-    [72, 33, false],
-    [50, 51.5, false],
-    [28, 70, false],
-    [72, 70, false],
-    [50, 88.5, true],
-    [28, 107, true],
-    [72, 107, true],
+    [34, 24, false],
+    [66, 24, false],
+    [50, 47, false],
+    [34, 70, false],
+    [66, 70, false],
+    [50, 93, true],
+    [34, 116, true],
+    [66, 116, true],
   ],
   9: [
-    [27, 32, false],
-    [73, 32, false],
-    [27, 57, false],
-    [73, 57, false],
+    [34, 21, false],
+    [66, 21, false],
+    [34, 53, false],
+    [66, 53, false],
     [50, 70, false],
-    [27, 83, true],
-    [73, 83, true],
-    [27, 108, true],
-    [73, 108, true],
+    [34, 87, true],
+    [66, 87, true],
+    [34, 119, true],
+    [66, 119, true],
   ],
   10: [
-    [27, 32, false],
-    [73, 32, false],
-    [50, 44.5, false],
-    [27, 57, false],
-    [73, 57, false],
-    [27, 83, true],
-    [73, 83, true],
-    [50, 95.5, true],
-    [27, 108, true],
-    [73, 108, true],
+    [34, 21, false],
+    [66, 21, false],
+    [50, 37, false],
+    [34, 53, false],
+    [66, 53, false],
+    [34, 87, true],
+    [66, 87, true],
+    [50, 103, true],
+    [34, 119, true],
+    [66, 119, true],
   ],
 };
 
@@ -121,8 +120,8 @@ function renderCourtArt(rank, suit, color) {
         <path d="M33 50 Q36 52.5 39 50" fill="none" stroke="#222" stroke-width="1.3" stroke-linecap="round"/>
         <path d="M18 84 C19 65 26 59 36 59 C46 59 53 65 54 84 Z" fill="${robe}" stroke="#222" stroke-width="1.6"/>
         <path d="M36 59 L36 84" stroke="${accent}" stroke-width="2.4"/>
-        <g transform="translate(15 16) scale(0.55)" fill="${primary}"><path d="${path}"/></g>
-        <g transform="translate(57 80) rotate(180) scale(0.55)" fill="${primary}"><path d="${path}"/></g>
+        <g transform="translate(15 16) scale(0.58)" fill="${primary}"><path d="${path}"/></g>
+        <g transform="translate(57 80) rotate(180) scale(0.58)" fill="${primary}"><path d="${path}"/></g>
         <text x="36" y="76" font-size="12" font-weight="900" fill="#fff8dc" text-anchor="middle">${label}</text>
       </svg>
     </div>
@@ -132,8 +131,8 @@ function renderCourtArt(rank, suit, color) {
 function renderPips(rank, suit) {
   const path = SUIT_PATHS[suit];
   const layout = PIP_LAYOUTS[rank] || [];
-  // Scale pip size cleanly by density so 9 & 10 stay airy and Ace is bold
-  const scale = rank === 1 ? 2.15 : rank >= 9 ? 0.68 : rank >= 7 ? 0.74 : 0.84;
+  // Bold, classic playing card pip sizing with clean breathing room on 9 & 10
+  const scale = rank === 1 ? 2.35 : rank >= 9 ? 0.84 : rank >= 7 ? 0.88 : 0.96;
 
   const pipsSvg = layout
     .map(([x, y, inv]) => {
