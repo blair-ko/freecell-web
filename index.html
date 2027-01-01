@@ -3,68 +3,72 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>微軟新接龍 FreeCell — 經典網頁版與關卡圖</title>
-  <meta name="description" content="忠實重現經典微軟新接龍（Microsoft FreeCell）玩法與外觀，支援經典 32,000 局發牌演算法、互動式關卡圖、星等與成績紀錄。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23007a00'/%3E%3Crect x='14' y='8' width='36' height='48' rx='5' fill='%23fff' stroke='%23111' stroke-width='2'/%3E%3Ctext x='32' y='41' font-size='28' text-anchor='middle' fill='%23d40000'%3E%E2%99%A5%3C/text%3E%3C/svg%3E" />
+  <title>微軟新接龍 FreeCell — 經典牌桌與現代關卡圖</title>
+  <meta name="description" content="保留經典微軟新接龍（Microsoft FreeCell）牌面、綠絨桌面與正統規則，搭配現代網頁美術介面與互動式關卡圖。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b3d24'/%3E%3Crect x='14' y='8' width='36' height='48' rx='5' fill='%23fff' stroke='%23111' stroke-width='2'/%3E%3Ctext x='32' y='41' font-size='28' text-anchor='middle' fill='%23d40000'%3E%E2%99%A5%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Classic Windows-inspired Top Header & Toolbar -->
+    <!-- Modern Translucent Emerald Top Navigation & Toolbar -->
     <header class="top-chrome">
-      <div class="title-strip">
+      <div class="header-inner">
         <div class="brand-group">
           <span class="brand-icon" aria-hidden="true">♠</span>
-          <h1 class="app-title">微軟新接龍 <span class="app-title-en">FreeCell</span></h1>
-          <span class="deal-pill" id="headerDealBadge">第 1 關 (#1)</span>
+          <div class="brand-text">
+            <h1 class="app-title">微軟新接龍 <span class="app-title-en">FreeCell</span></h1>
+          </div>
+          <button type="button" class="deal-pill" id="selectDealBtn" title="點擊切換經典局號 (F3)">
+            <span id="headerDealBadge">第 1 關 (#1)</span>
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
         </div>
-        <div class="progress-summary-pill">
+
+        <nav class="toolbar" aria-label="遊戲操作工具列">
+          <div class="toolbar-pill-group">
+            <button type="button" class="tool-btn" id="newRandomBtn" title="隨機開新局 (F2)">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></svg>
+              <span>隨機新局</span>
+            </button>
+            <button type="button" class="tool-btn" id="restartBtn" title="重新開始本局">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>重玩</span>
+            </button>
+            <button type="button" class="tool-btn" id="undoBtn" title="復原上一步 (Ctrl+Z)" disabled>
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+              <span>復原</span>
+            </button>
+            <button type="button" class="tool-btn" id="hintBtn" title="顯示最佳提示 (H)">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+              <span>提示</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="header-actions">
           <button type="button" class="btn-map-hero" id="openLevelMapBtn" title="開啟關卡圖 (快捷鍵 M)">
-            <span aria-hidden="true">🗺️</span>
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
             <span>關卡圖</span>
             <span class="map-count-badge" id="headerClearedCount">0 關已破</span>
           </button>
+
+          <button type="button" class="icon-circle-btn" id="soundToggleBtn" aria-pressed="true" title="開關音效" aria-label="開關音效">
+            <span id="soundIcon" class="sound-icon-wrap" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="icon-circle-btn" id="helpBtn" title="規則與操作說明" aria-label="規則與操作說明">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          </button>
         </div>
       </div>
-
-      <nav class="toolbar" aria-label="遊戲操作工具列">
-        <div class="toolbar-group">
-          <button type="button" class="tool-btn" id="newRandomBtn" title="隨機開新局 (F2)">
-            <span aria-hidden="true">🎲</span> 隨機新局
-          </button>
-          <button type="button" class="tool-btn" id="selectDealBtn" title="輸入經典局號 (F3)">
-            <span aria-hidden="true">#</span> 選擇局號
-          </button>
-          <button type="button" class="tool-btn" id="restartBtn" title="重新開始本局">
-            <span aria-hidden="true">↺</span> 重玩本局
-          </button>
-        </div>
-
-        <div class="toolbar-divider" aria-hidden="true"></div>
-
-        <div class="toolbar-group">
-          <button type="button" class="tool-btn" id="undoBtn" title="復原上一步 (Ctrl+Z)" disabled>
-            <span aria-hidden="true">↶</span> 復原
-          </button>
-          <button type="button" class="tool-btn" id="hintBtn" title="顯示最佳提示 (H)">
-            <span aria-hidden="true">💡</span> 提示
-          </button>
-        </div>
-
-        <div class="toolbar-group toolbar-group--end">
-          <button type="button" class="tool-btn tool-btn--icon" id="soundToggleBtn" aria-pressed="true" title="開關音效">
-            <span id="soundIcon" aria-hidden="true">🔊</span>
-            <span class="tool-label-sm">音效</span>
-          </button>
-          <button type="button" class="tool-btn tool-btn--icon" id="helpBtn" title="規則與操作說明">
-            <span aria-hidden="true">❓</span>
-            <span class="tool-label-sm">說明</span>
-          </button>
-        </div>
-      </nav>
     </header>
 
-    <!-- Classic Green Felt Table -->
+    <!-- Classic Green Felt Table (Preserved Classic Look & Cards) -->
     <main class="felt-table" id="feltTable">
       <div class="board-container" id="boardContainer">
         <!-- Top Row: 4 Free Cells | King Mascot | 4 Foundations -->
@@ -105,26 +109,33 @@
       <div class="toast-banner" id="toastBanner" role="status" aria-live="polite" hidden></div>
     </main>
 
-    <!-- Classic Status Bar -->
+    <!-- Modern Glassmorphic Status Bar -->
     <footer class="status-bar" aria-label="遊戲狀態列">
-      <div class="status-item">
-        <span class="status-label">剩餘牌數</span>
-        <strong class="status-value" id="statusCardsLeft">52</strong>
-      </div>
-      <div class="status-item">
-        <span class="status-label">步數</span>
-        <strong class="status-value" id="statusMoves">0</strong>
-      </div>
-      <div class="status-item">
-        <span class="status-label">時間</span>
-        <strong class="status-value" id="statusTime">00:00</strong>
-      </div>
-      <div class="status-item">
-        <span class="status-label">分數</span>
-        <strong class="status-value" id="statusScore">0</strong>
-      </div>
-      <div class="status-item status-item--right">
-        <span class="status-hint" id="statusMaxMove">最多可連移 5 張</span>
+      <div class="status-inner">
+        <div class="status-metrics">
+          <div class="status-item">
+            <span class="status-label">剩餘牌數</span>
+            <strong class="status-value" id="statusCardsLeft">52</strong>
+          </div>
+          <span class="status-sep" aria-hidden="true"></span>
+          <div class="status-item">
+            <span class="status-label">步數</span>
+            <strong class="status-value" id="statusMoves">0</strong>
+          </div>
+          <span class="status-sep" aria-hidden="true"></span>
+          <div class="status-item">
+            <span class="status-label">時間</span>
+            <strong class="status-value" id="statusTime">00:00</strong>
+          </div>
+          <span class="status-sep" aria-hidden="true"></span>
+          <div class="status-item">
+            <span class="status-label">分數</span>
+            <strong class="status-value status-value--accent" id="statusScore">0</strong>
+          </div>
+        </div>
+        <div class="status-item status-item--right">
+          <span class="status-hint" id="statusMaxMove">最多可連移 5 張</span>
+        </div>
       </div>
     </footer>
   </div>
@@ -139,11 +150,20 @@
   <dialog id="levelMapDialog" class="modal-dialog modal-dialog--wide" closedby="any" aria-labelledby="levelMapTitle">
     <div class="modal-header">
       <div class="modal-title-group">
-        <h1 id="levelMapTitle" class="modal-title">🗺️ 新接龍關卡圖</h1>
-        <p class="modal-subtitle">追蹤每一關的通關狀態、星等與最佳成績（採用經典微軟發牌局號）</p>
+        <div class="modal-title-row">
+          <span class="modal-title-icon" aria-hidden="true">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+          </span>
+          <div>
+            <h1 id="levelMapTitle" class="modal-title">新接龍關卡圖</h1>
+            <p class="modal-subtitle">追蹤每一關的通關進度、星等評價與最佳成績（經典微軟發牌局號）</p>
+          </div>
+        </div>
       </div>
       <form method="dialog">
-        <button type="submit" class="modal-close-btn" aria-label="關閉關卡圖">✕</button>
+        <button type="submit" class="modal-close-btn" aria-label="關閉關卡圖">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </form>
     </div>
 
@@ -151,7 +171,7 @@
     <div class="map-summary-strip">
       <div class="summary-stat">
         <span class="summary-stat-label">已通關</span>
-        <strong class="summary-stat-value" id="mapSummaryWon">0</strong>
+        <strong class="summary-stat-value summary-stat-value--emerald" id="mapSummaryWon">0</strong>
       </div>
       <div class="summary-stat">
         <span class="summary-stat-label">曾遊玩</span>
@@ -184,9 +204,9 @@
 
       <div class="filter-pills" role="group" aria-label="篩選關卡狀態">
         <button type="button" class="filter-pill is-active" data-map-filter="all" aria-pressed="true">全部</button>
-        <button type="button" class="filter-pill" data-map-filter="won" aria-pressed="false">🏆 已通關</button>
-        <button type="button" class="filter-pill" data-map-filter="attempted" aria-pressed="false">🎴 挑戰過</button>
-        <button type="button" class="filter-pill" data-map-filter="unplayed" aria-pressed="false">⬜ 未遊玩</button>
+        <button type="button" class="filter-pill" data-map-filter="won" aria-pressed="false">已通關</button>
+        <button type="button" class="filter-pill" data-map-filter="attempted" aria-pressed="false">挑戰過</button>
+        <button type="button" class="filter-pill" data-map-filter="unplayed" aria-pressed="false">未遊玩</button>
       </div>
 
       <form class="custom-jump-form" id="mapCustomJumpForm">
@@ -252,11 +272,13 @@
     <div class="modal-header">
       <h1 id="selectDealTitle" class="modal-title">選擇經典局號</h1>
       <form method="dialog">
-        <button type="submit" class="modal-close-btn" aria-label="關閉">✕</button>
+        <button type="submit" class="modal-close-btn" aria-label="關閉">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </form>
     </div>
     <form id="selectDealForm" class="modal-form">
-      <p class="modal-desc">輸入 1 到 32,000（或高達 1,000,000）的微軟新接龍經典局號。局號與原版 Windows 新接龍完全相容。</p>
+      <p class="modal-desc">輸入 1 到 32,000（最高支援至 1,000,000）的微軟新接龍經典局號。局號與原版 Windows 新接龍完全相容。</p>
       <label for="dealNumberInput" class="form-label">局號 (Deal #)</label>
       <input
         id="dealNumberInput"
@@ -277,12 +299,17 @@
   <!-- ==================== VICTORY DIALOG ==================== -->
   <dialog id="winDialog" class="modal-dialog modal-dialog--sm" closedby="any" aria-labelledby="winDialogTitle">
     <div class="modal-header">
-      <h1 id="winDialogTitle" class="modal-title">🎉 恭喜過關！</h1>
+      <h1 id="winDialogTitle" class="modal-title">恭喜過關！</h1>
       <form method="dialog">
-        <button type="submit" class="modal-close-btn" aria-label="關閉">✕</button>
+        <button type="submit" class="modal-close-btn" aria-label="關閉">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </form>
     </div>
     <div class="win-body">
+      <div class="win-trophy-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      </div>
       <p class="win-deal-label" id="winDealLabel">第 1 關 (#1) 通關成功</p>
       <div class="win-stars" id="winStars"></div>
       <div class="win-stats-grid">
@@ -301,7 +328,7 @@
       </div>
       <div class="modal-actions modal-actions--stack">
         <button type="button" class="btn-primary" id="winNextLevelBtn" autofocus>挑戰下一關 →</button>
-        <button type="button" class="btn-secondary" id="winOpenMapBtn">🗺️ 查看關卡圖</button>
+        <button type="button" class="btn-secondary" id="winOpenMapBtn">查看關卡圖</button>
       </div>
     </div>
   </dialog>
@@ -311,7 +338,9 @@
     <div class="modal-header">
       <h1 id="helpDialogTitle" class="modal-title">微軟新接龍 — 玩法與快捷鍵</h1>
       <form method="dialog">
-        <button type="submit" class="modal-close-btn" aria-label="關閉">✕</button>
+        <button type="submit" class="modal-close-btn" aria-label="關閉">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </form>
     </div>
     <div class="help-body">
