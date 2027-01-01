@@ -41,6 +41,7 @@ import { sound } from './sound.js';
 let state = null;
 let undoStack = [];
 let selectedSource = null; // { zone, index, cardIndex }
+let lastCardTap = null; // { zone, index, cardIndex, time }
 let hintHighlight = null; // { from, to }
 let timerId = null;
 let isAutoMoving = false;
@@ -661,18 +662,44 @@ function handleDoubleClickCard(from) {
   const cards = getMovingCards(state, from);
   if (cards.length !== 1) return;
 
-  // 1. Try moving directly to foundation
-  const fIdx = findFoundationTarget(state, cards[0]);
-  if (fIdx !== -1) {
-    performPlayerMove(from, { zone: 'foundation', index: fIdx }, { animate: true });
-    return;
-  }
-
-  // 2. If from cascade, try moving to first empty free cell
+  // Cascade bottom card: prioritize moving to the first empty Free Cell (classic MS FreeCell)
   if (from.zone === 'cascade') {
     const emptyFree = state.freeCells.findIndex((c) => c === null);
     if (emptyFree !== -1) {
       performPlayerMove(from, { zone: 'freecell', index: emptyFree }, { animate: true });
+      return;
+    }
+
+    // If all Free Cells are full, fall back to Foundation if playable
+    const fIdx = findFoundationTarget(state, cards[0]);
+    if (fIdx !== -1) {
+      performPlayerMove(from, { zone: 'foundation', index: fIdx }, { animate: true });
+      return;
+    }
+
+    showToast('上方暫存區已滿', 1600);
+    sound.playError();
+    renderAll();
+    return;
+  }
+
+  // Free Cell card: send to Foundation if playable, otherwise to a valid cascade
+  if (from.zone === 'freecell') {
+    const fIdx = findFoundationTarget(state, cards[0]);
+    if (fIdx !== -1) {
+      performPlayerMove(from, { zone: 'foundation', index: fIdx }, { animate: true });
+      return;
+    }
+
+    for (let col = 0; col < 8; col++) {
+      if (state.cascades[col].length > 0 && validateMove(state, from, { zone: 'cascade', index: col }).valid) {
+        performPlayerMove(from, { zone: 'cascade', index: col }, { animate: true });
+        return;
+      }
+    }
+    const emptyCol = state.cascades.findIndex((p) => p.length === 0);
+    if (emptyCol !== -1) {
+      performPlayerMove(from, { zone: 'cascade', index: emptyCol }, { animate: true });
       return;
     }
   }
@@ -682,6 +709,23 @@ function handleTapTarget(zone, index, cardIndex) {
   if (isAutoMoving || isAnimatingMove || !state || state.won) return;
   hintHighlight = null;
 
+  const now = performance.now();
+  const isSameCardDoubleTap =
+    zone !== 'foundation' &&
+    cardIndex >= 0 &&
+    lastCardTap &&
+    lastCardTap.zone === zone &&
+    lastCardTap.index === index &&
+    lastCardTap.cardIndex === cardIndex &&
+    now - lastCardTap.time < 360;
+
+  if (isSameCardDoubleTap) {
+    lastCardTap = null;
+    selectedSource = null;
+    handleDoubleClickCard({ zone, index, cardIndex });
+    return;
+  }
+
   // If something is already selected, try moving to this target
   if (selectedSource) {
     if (
@@ -689,13 +733,15 @@ function handleTapTarget(zone, index, cardIndex) {
       selectedSource.index === index &&
       (zone === 'freecell' || selectedSource.cardIndex === cardIndex)
     ) {
-      // Clicking the same selected card deselects it
+      // Clicking the same selected card (slowly) deselects it
       selectedSource = null;
+      lastCardTap = null;
       renderAll();
       return;
     }
 
     const moved = performPlayerMove(selectedSource, { zone, index }, { animate: true });
+    lastCardTap = null;
     if (moved) return;
 
     // If move failed and user clicked another valid movable card, switch selection
@@ -705,6 +751,7 @@ function handleTapTarget(zone, index, cardIndex) {
   // Otherwise try selecting the clicked card
   if (zone === 'freecell' && state.freeCells[index]) {
     selectedSource = { zone: 'freecell', index, cardIndex: 0 };
+    lastCardTap = { zone: 'freecell', index, cardIndex: 0, time: now };
     renderAll();
     return;
   }
@@ -712,11 +759,13 @@ function handleTapTarget(zone, index, cardIndex) {
   if (zone === 'cascade') {
     const pile = state.cascades[index];
     if (pile.length === 0 || cardIndex === undefined || cardIndex < 0) {
+      lastCardTap = null;
       renderAll();
       return;
     }
     const tail = pile.slice(cardIndex);
     if (!isValidSequence(tail)) {
+      lastCardTap = null;
       showToast('只能選取紅黑交替且遞減的牌組', 1600);
       sound.playError();
       renderAll();
@@ -724,12 +773,14 @@ function handleTapTarget(zone, index, cardIndex) {
     }
     const maxMovable = getMaxMovableCards(state, false);
     if (tail.length > maxMovable) {
+      lastCardTap = null;
       showToast(`空位不足：目前最多只能一次移動 ${maxMovable} 張牌`, 1800);
       sound.playError();
       renderAll();
       return;
     }
     selectedSource = { zone: 'cascade', index, cardIndex };
+    lastCardTap = { zone: 'cascade', index, cardIndex, time: now };
     renderAll();
   }
 }
@@ -897,7 +948,7 @@ function bindUIEvents() {
   window.addEventListener('pointerup', onWindowPointerUp);
   window.addEventListener('pointercancel', onWindowPointerUp);
 
-  // Click to select / move
+  // Click / Double-click to select, move, or quick-send to Free Cell
   board.addEventListener('click', (e) => {
     const cardEl = e.target.closest('.playing-card');
     if (cardEl) {
@@ -912,19 +963,6 @@ function bindUIEvents() {
     if (slotEl) {
       handleTapTarget(slotEl.dataset.zone, Number(slotEl.dataset.index), -1);
     }
-  });
-
-  // Double-click quick move to foundation or empty free cell
-  board.addEventListener('dblclick', (e) => {
-    const cardEl = e.target.closest('.playing-card');
-    if (!cardEl) return;
-    const zone = cardEl.dataset.zone;
-    if (zone === 'foundation') return;
-    handleDoubleClickCard({
-      zone,
-      index: Number(cardEl.dataset.index),
-      cardIndex: Number(cardEl.dataset.cardIndex),
-    });
   });
 
   // Open Level Map
