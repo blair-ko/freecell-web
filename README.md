@@ -1,2 +1,22 @@
-# freecell-web
-Classic Microsoft FreeCell web game with interactive level map and score tracking
+# 微軟新接龍 FreeCell（網頁版＋互動式關卡圖）
+
+忠實重現經典 **Microsoft FreeCell（微軟新接龍）** 的外觀與規則，並加入互動式 **關卡圖（Level Map）**，讓你能一眼掌握每一關的通關狀態、星等、最佳分數與最快時間。
+
+👉 **線上遊玩（GitHub Pages）：** https://blair-ko.github.io/freecell-web/
+
+## 功能特色
+
+- **經典微軟發牌演算法**：與原版 Windows 新接龍局號 `#1` – `#32000`（並支援至 `#1,000,000`）完全一致。
+- **原汁原味操作與規則**：
+  - 4 個暫存區（Free Cells）、4 個回收區（Home Cells）、8 個牌堆，以及會跟隨游標轉頭的經典小國王。
+  - 支援點擊移動、平滑拖曳（含多張牌超級移動 Supermove）、雙擊快速送入回收區或暫存格。
+  - 安全自動收牌、無限復原（`Ctrl+Z`）、智慧提示（`H`）、死局偵測與經典勝利彈跳瀑布特效。
+- **互動式關卡圖（Level Map）**：
+  - 支援「路線圖」與「總覽格」雙檢視模式。
+  - 分為 10 大章節（`#1` – `#200`），同時可輸入任意經典局號挑戰並自動記錄。
+  - 即時顯示已通關數、勝率、總星數（1–3 ★）、最高分、最快時間與每關詳細成績。
+  - 自動儲存進度於瀏覽器 `localStorage`，重新整理也不會遺失牌局。
+
+## 技術架構
+
+純原生 HTML5、CSS3 與 ES Modules JavaScript，零建置步驟，直接部署於 GitHub Pages。

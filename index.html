@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>微軟新接龍 FreeCell — 經典網頁版與關卡圖</title>
+  <meta name="description" content="忠實重現經典微軟新接龍（Microsoft FreeCell）玩法與外觀，支援經典 32,000 局發牌演算法、互動式關卡圖、星等與成績紀錄。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23007a00'/%3E%3Crect x='14' y='8' width='36' height='48' rx='5' fill='%23fff' stroke='%23111' stroke-width='2'/%3E%3Ctext x='32' y='41' font-size='28' text-anchor='middle' fill='%23d40000'%3E%E2%99%A5%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Classic Windows-inspired Top Header & Toolbar -->
+    <header class="top-chrome">
+      <div class="title-strip">
+        <div class="brand-group">
+          <span class="brand-icon" aria-hidden="true">♠</span>
+          <h1 class="app-title">微軟新接龍 <span class="app-title-en">FreeCell</span></h1>
+          <span class="deal-pill" id="headerDealBadge">第 1 關 (#1)</span>
+        </div>
+        <div class="progress-summary-pill">
+          <button type="button" class="btn-map-hero" id="openLevelMapBtn" title="開啟關卡圖 (快捷鍵 M)">
+            <span aria-hidden="true">🗺️</span>
+            <span>關卡圖</span>
+            <span class="map-count-badge" id="headerClearedCount">0 關已破</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="toolbar" aria-label="遊戲操作工具列">
+        <div class="toolbar-group">
+          <button type="button" class="tool-btn" id="newRandomBtn" title="隨機開新局 (F2)">
+            <span aria-hidden="true">🎲</span> 隨機新局
+          </button>
+          <button type="button" class="tool-btn" id="selectDealBtn" title="輸入經典局號 (F3)">
+            <span aria-hidden="true">#</span> 選擇局號
+          </button>
+          <button type="button" class="tool-btn" id="restartBtn" title="重新開始本局">
+            <span aria-hidden="true">↺</span> 重玩本局
+          </button>
+        </div>
+
+        <div class="toolbar-divider" aria-hidden="true"></div>
+
+        <div class="toolbar-group">
+          <button type="button" class="tool-btn" id="undoBtn" title="復原上一步 (Ctrl+Z)" disabled>
+            <span aria-hidden="true">↶</span> 復原
+          </button>
+          <button type="button" class="tool-btn" id="hintBtn" title="顯示最佳提示 (H)">
+            <span aria-hidden="true">💡</span> 提示
+          </button>
+        </div>
+
+        <div class="toolbar-group toolbar-group--end">
+          <button type="button" class="tool-btn tool-btn--icon" id="soundToggleBtn" aria-pressed="true" title="開關音效">
+            <span id="soundIcon" aria-hidden="true">🔊</span>
+            <span class="tool-label-sm">音效</span>
+          </button>
+          <button type="button" class="tool-btn tool-btn--icon" id="helpBtn" title="規則與操作說明">
+            <span aria-hidden="true">❓</span>
+            <span class="tool-label-sm">說明</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Classic Green Felt Table -->
+    <main class="felt-table" id="feltTable">
+      <div class="board-container" id="boardContainer">
+        <!-- Top Row: 4 Free Cells | King Mascot | 4 Foundations -->
+        <section class="top-row" aria-label="暫存區與回收區">
+          <div class="cells-group" aria-label="暫存區 Free Cells">
+            <div class="card-slot card-slot--freecell" data-zone="freecell" data-index="0" aria-label="暫存格 1"></div>
+            <div class="card-slot card-slot--freecell" data-zone="freecell" data-index="1" aria-label="暫存格 2"></div>
+            <div class="card-slot card-slot--freecell" data-zone="freecell" data-index="2" aria-label="暫存格 3"></div>
+            <div class="card-slot card-slot--freecell" data-zone="freecell" data-index="3" aria-label="暫存格 4"></div>
+          </div>
+
+          <div class="king-box" id="kingBox" title="經典小國王（點擊開啟關卡圖）" role="button" tabindex="0" aria-label="點擊開啟關卡圖">
+            <div id="kingMascot" class="king-mascot"></div>
+          </div>
+
+          <div class="cells-group" aria-label="回收區 Home Cells">
+            <div class="card-slot card-slot--foundation" data-zone="foundation" data-index="0" data-suit-hint="♣" aria-label="回收區 梅花"></div>
+            <div class="card-slot card-slot--foundation" data-zone="foundation" data-index="1" data-suit-hint="♦" aria-label="回收區 方塊"></div>
+            <div class="card-slot card-slot--foundation" data-zone="foundation" data-index="2" data-suit-hint="♥" aria-label="回收區 紅心"></div>
+            <div class="card-slot card-slot--foundation" data-zone="foundation" data-index="3" data-suit-hint="♠" aria-label="回收區 黑桃"></div>
+          </div>
+        </section>
+
+        <!-- Bottom Row: 8 Cascades -->
+        <section class="cascades-row" id="cascadesRow" aria-label="八個接龍牌堆">
+          <div class="cascade-col" data-zone="cascade" data-index="0"></div>
+          <div class="cascade-col" data-zone="cascade" data-index="1"></div>
+          <div class="cascade-col" data-zone="cascade" data-index="2"></div>
+          <div class="cascade-col" data-zone="cascade" data-index="3"></div>
+          <div class="cascade-col" data-zone="cascade" data-index="4"></div>
+          <div class="cascade-col" data-zone="cascade" data-index="5"></div>
+          <div class="cascade-col" data-zone="cascade" data-index="6"></div>
+          <div class="cascade-col" data-zone="cascade" data-index="7"></div>
+        </section>
+      </div>
+
+      <!-- Inline toast notification for illegal moves / deadlock -->
+      <div class="toast-banner" id="toastBanner" role="status" aria-live="polite" hidden></div>
+    </main>
+
+    <!-- Classic Status Bar -->
+    <footer class="status-bar" aria-label="遊戲狀態列">
+      <div class="status-item">
+        <span class="status-label">剩餘牌數</span>
+        <strong class="status-value" id="statusCardsLeft">52</strong>
+      </div>
+      <div class="status-item">
+        <span class="status-label">步數</span>
+        <strong class="status-value" id="statusMoves">0</strong>
+      </div>
+      <div class="status-item">
+        <span class="status-label">時間</span>
+        <strong class="status-value" id="statusTime">00:00</strong>
+      </div>
+      <div class="status-item">
+        <span class="status-label">分數</span>
+        <strong class="status-value" id="statusScore">0</strong>
+      </div>
+      <div class="status-item status-item--right">
+        <span class="status-hint" id="statusMaxMove">最多可連移 5 張</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Drag Ghost Layer -->
+  <div class="drag-layer" id="dragLayer" aria-hidden="true"></div>
+
+  <!-- Victory Bouncing Cards Canvas -->
+  <canvas class="victory-canvas" id="victoryCanvas" hidden></canvas>
+
+  <!-- ==================== LEVEL MAP MODAL (關卡圖) ==================== -->
+  <dialog id="levelMapDialog" class="modal-dialog modal-dialog--wide" closedby="any" aria-labelledby="levelMapTitle">
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <h1 id="levelMapTitle" class="modal-title">🗺️ 新接龍關卡圖</h1>
+        <p class="modal-subtitle">追蹤每一關的通關狀態、星等與最佳成績（採用經典微軟發牌局號）</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="關閉關卡圖">✕</button>
+      </form>
+    </div>
+
+    <!-- Summary Strip -->
+    <div class="map-summary-strip">
+      <div class="summary-stat">
+        <span class="summary-stat-label">已通關</span>
+        <strong class="summary-stat-value" id="mapSummaryWon">0</strong>
+      </div>
+      <div class="summary-stat">
+        <span class="summary-stat-label">曾遊玩</span>
+        <strong class="summary-stat-value" id="mapSummaryAttempted">0</strong>
+      </div>
+      <div class="summary-stat">
+        <span class="summary-stat-label">勝率</span>
+        <strong class="summary-stat-value" id="mapSummaryWinRate">0%</strong>
+      </div>
+      <div class="summary-stat">
+        <span class="summary-stat-label">總星數</span>
+        <strong class="summary-stat-value summary-stat-value--gold" id="mapSummaryStars">0</strong>
+      </div>
+      <div class="summary-stat">
+        <span class="summary-stat-label">最高分</span>
+        <strong class="summary-stat-value" id="mapSummaryBestScore">—</strong>
+      </div>
+      <div class="summary-stat">
+        <span class="summary-stat-label">最快紀錄</span>
+        <strong class="summary-stat-value" id="mapSummaryFastest">--:--</strong>
+      </div>
+    </div>
+
+    <!-- Controls Bar: View Toggle, Filters, Custom Jump -->
+    <div class="map-controls-bar">
+      <div class="segmented-control" role="group" aria-label="切換關卡圖檢視">
+        <button type="button" class="seg-btn is-active" data-map-view="path" aria-pressed="true">路線圖</button>
+        <button type="button" class="seg-btn" data-map-view="grid" aria-pressed="false">總覽格</button>
+      </div>
+
+      <div class="filter-pills" role="group" aria-label="篩選關卡狀態">
+        <button type="button" class="filter-pill is-active" data-map-filter="all" aria-pressed="true">全部</button>
+        <button type="button" class="filter-pill" data-map-filter="won" aria-pressed="false">🏆 已通關</button>
+        <button type="button" class="filter-pill" data-map-filter="attempted" aria-pressed="false">🎴 挑戰過</button>
+        <button type="button" class="filter-pill" data-map-filter="unplayed" aria-pressed="false">⬜ 未遊玩</button>
+      </div>
+
+      <form class="custom-jump-form" id="mapCustomJumpForm">
+        <label class="sr-only" for="mapCustomDealInput">輸入任意經典局號 (1 到 32000)</label>
+        <input
+          id="mapCustomDealInput"
+          type="number"
+          min="1"
+          max="1000000"
+          placeholder="跳至局號 #1–32000"
+          class="jump-input"
+        />
+        <button type="submit" class="btn-secondary">前往</button>
+      </form>
+    </div>
+
+    <!-- Chapter Tabs -->
+    <div class="chapter-tabs" id="mapChapterTabs" role="tablist" aria-label="章節選擇"></div>
+
+    <!-- Scrollable Map Area -->
+    <div class="map-body-scroll">
+      <div class="map-chapter-header">
+        <h2 id="mapChapterHeading" class="map-chapter-title">第一章・新手啟程（第 1 – 20 關）</h2>
+        <div class="map-legend">
+          <span class="legend-item"><i class="legend-dot legend-dot--won"></i>已通關</span>
+          <span class="legend-item"><i class="legend-dot legend-dot--attempted"></i>曾挑戰</span>
+          <span class="legend-item"><i class="legend-dot legend-dot--unplayed"></i>未遊玩</span>
+        </div>
+      </div>
+
+      <div id="mapCanvas" class="level-map-canvas level-map-canvas--path"></div>
+
+      <!-- Custom deals (> 200) played history -->
+      <section class="custom-played-section" id="mapCustomPlayedSection" hidden>
+        <h3 class="custom-played-heading">已遊玩的其他經典局號（#201 以上）</h3>
+        <div class="custom-played-list" id="mapCustomPlayedList"></div>
+      </section>
+    </div>
+
+    <!-- Selected Level Detail Footer -->
+    <div class="map-detail-bar">
+      <div class="detail-info">
+        <div class="detail-head">
+          <strong id="mapDetailTitle" class="detail-title">第 1 關 (#1)</strong>
+          <span id="mapDetailStatus" class="detail-badge is-unplayed">尚未遊玩</span>
+          <div id="mapDetailStars" class="detail-stars"></div>
+        </div>
+        <div class="detail-metrics">
+          <span>最佳分數：<strong id="mapDetailScore">—</strong></span>
+          <span>最快時間：<strong id="mapDetailTime">--:--</strong></span>
+          <span>最少步數：<strong id="mapDetailMoves">—</strong></span>
+          <span>遊玩次數：<strong id="mapDetailAttempts">0 次</strong></span>
+        </div>
+      </div>
+      <div class="detail-actions">
+        <button type="button" class="btn-primary" id="mapDetailPlayBtn" autofocus>開始挑戰 #1</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== SELECT DEAL DIALOG ==================== -->
+  <dialog id="selectDealDialog" class="modal-dialog modal-dialog--sm" closedby="any" aria-labelledby="selectDealTitle">
+    <div class="modal-header">
+      <h1 id="selectDealTitle" class="modal-title">選擇經典局號</h1>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="關閉">✕</button>
+      </form>
+    </div>
+    <form id="selectDealForm" class="modal-form">
+      <p class="modal-desc">輸入 1 到 32,000（或高達 1,000,000）的微軟新接龍經典局號。局號與原版 Windows 新接龍完全相容。</p>
+      <label for="dealNumberInput" class="form-label">局號 (Deal #)</label>
+      <input
+        id="dealNumberInput"
+        type="number"
+        min="1"
+        max="1000000"
+        required
+        class="text-input"
+        autofocus
+      />
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="selectDealCancelBtn">取消</button>
+        <button type="submit" class="btn-primary">開始牌局</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ==================== VICTORY DIALOG ==================== -->
+  <dialog id="winDialog" class="modal-dialog modal-dialog--sm" closedby="any" aria-labelledby="winDialogTitle">
+    <div class="modal-header">
+      <h1 id="winDialogTitle" class="modal-title">🎉 恭喜過關！</h1>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="關閉">✕</button>
+      </form>
+    </div>
+    <div class="win-body">
+      <p class="win-deal-label" id="winDealLabel">第 1 關 (#1) 通關成功</p>
+      <div class="win-stars" id="winStars"></div>
+      <div class="win-stats-grid">
+        <div class="win-stat-box">
+          <span class="win-stat-label">總分</span>
+          <strong class="win-stat-val" id="winScore">0</strong>
+        </div>
+        <div class="win-stat-box">
+          <span class="win-stat-label">花費時間</span>
+          <strong class="win-stat-val" id="winTime">00:00</strong>
+        </div>
+        <div class="win-stat-box">
+          <span class="win-stat-label">移動步數</span>
+          <strong class="win-stat-val" id="winMoves">0</strong>
+        </div>
+      </div>
+      <div class="modal-actions modal-actions--stack">
+        <button type="button" class="btn-primary" id="winNextLevelBtn" autofocus>挑戰下一關 →</button>
+        <button type="button" class="btn-secondary" id="winOpenMapBtn">🗺️ 查看關卡圖</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== HELP / RULES DIALOG ==================== -->
+  <dialog id="helpDialog" class="modal-dialog modal-dialog--md" closedby="any" aria-labelledby="helpDialogTitle">
+    <div class="modal-header">
+      <h1 id="helpDialogTitle" class="modal-title">微軟新接龍 — 玩法與快捷鍵</h1>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn" aria-label="關閉">✕</button>
+      </form>
+    </div>
+    <div class="help-body">
+      <h2>經典規則</h2>
+      <ul>
+        <li><strong>目標：</strong>將全部 52 張牌依同花色由 <strong>A 到 K</strong> 收到右上角四個回收區（Home Cells）。</li>
+        <li><strong>牌堆接龍：</strong>下方 8 個牌堆須以<strong>紅黑交替、點數遞減 1</strong> 的規則疊放（例如紅心 7 可放在黑桃 8 下方）。</li>
+        <li><strong>暫存區（Free Cells）：</strong>左上角 4 格各可暫存 1 張任意牌，幫助騰出空間。</li>
+        <li><strong>超級移動（Supermove）：</strong>系統會自動計算目前空暫存格與空牌堆數量，允許一次拖曳或點擊移動多張合法牌組。</li>
+      </ul>
+      <h2>操作方式與快捷鍵</h2>
+      <ul>
+        <li><strong>點擊移動或拖曳：</strong>點選來源牌再點選目標位置，或直接按住拖曳至目標。</li>
+        <li><strong>雙擊（Double-click）：</strong>將牌快速送入回收區（若可收）或空的暫存格。</li>
+        <li><strong>快捷鍵：</strong><code>Ctrl+Z</code> 復原、<code>H</code> 提示、<code>M</code> 開啟關卡圖、<code>F2</code> 隨機新局、<code>F3</code> 選擇局號。</li>
+      </ul>
+      <h2>星等評分標準</h2>
+      <ul>
+        <li>★★★ 3 星：85 步以內且 4 分鐘內過關</li>
+        <li>★★ 2 星：115 步以內且 7 分鐘內過關</li>
+        <li>★ 1 星：成功通關即可獲得</li>
+      </ul>
+      <div class="help-footer-actions">
+        <button type="button" class="btn-danger-ghost" id="resetProgressBtn">清除所有關卡紀錄</button>
+        <form method="dialog">
+          <button type="submit" class="btn-primary" autofocus>開始遊玩</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
